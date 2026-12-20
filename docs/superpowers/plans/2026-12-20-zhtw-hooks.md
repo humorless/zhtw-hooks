@@ -471,7 +471,7 @@ Expected: 沒有錯誤或警告
 - [ ] **Step 6: Commit**
 
 ```bash
-git add bin zhtw_hooks/cli.py hooks commands .claude-plugin tests/test_cli.py
+git add zhtw_hooks/cli.py hooks commands .claude-plugin tests/test_cli.py
 git commit -m "Add Claude Code adapter and report command"
 ```
 
@@ -481,7 +481,7 @@ git commit -m "Add Claude Code adapter and report command"
 
 **Files:**
 
-- Create: `package.json`（name `zhtw-hooks`、version `0.1.0`、`"type": "module"`、keywords 含 `pi-package`、`"pi": {"extensions": ["./extensions/zhtw-hooks.js"]}`、`files` 包含 `bin`、`zhtw_hooks`、`data`、`extensions`、`hooks`）
+- Create: `package.json`（name `zhtw-hooks`、version `0.1.0`、`"type": "module"`、keywords 含 `pi-package`、`"pi": {"extensions": ["./extensions/zhtw-hooks.js"]}`、`files` 包含 `zhtw_hooks`、`data`、`extensions`、`hooks`）
 - Create: `extensions/zhtw-hooks.js`、`biome.json`
 - Test: `tests/pi/extension.test.js`
 
