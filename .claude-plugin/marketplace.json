@@ -1,0 +1,15 @@
+{
+  "name": "zhtw-hooks",
+  "description": "Single-plugin marketplace for zhtw-hooks",
+  "owner": {
+    "name": "humorless"
+  },
+  "plugins": [
+    {
+      "name": "zhtw-hooks",
+      "source": "./",
+      "description": "Reports Simplified Chinese characters that an AI agent writes into Traditional Chinese (Taiwan) files",
+      "version": "0.1.0"
+    }
+  ]
+}

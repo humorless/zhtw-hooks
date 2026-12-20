@@ -71,3 +71,15 @@ Reason: 平常寫入只是附加，不動既有檔案；清理失敗不影響已
 Before: report 可以直接掃 log 裡的檔案並列出所有簡體字，或只把 log 內容原樣印出。
 Decision: `report.build` 取 log 的 `path` 與 `char`，重新讀檔、對整份檔案跑 `find_simplified`（不套繁中判斷），只保留 log 出現過的字；檔案不見或問題已改就不列。「在目前專案內」以路徑元件比較（`os.path.commonpath`），`/a/bc` 不算在 `/a/b` 底下。讀檔規則與列格式與 check 共用（`check.read_text`、`check.format_row`）。
 Reason: 只報這個工具曾經報過的字，才不會把使用者刻意保留的其他簡體字當成待辦；用同一份讀檔與格式，兩邊的跳過規則和輸出才不會分歧。
+
+## 2026-12-20 — Claude Code 轉接層：真實 PostToolUse 欄位，以及 run.sh 不依賴外部指令
+
+Before: 計畫假設 `tool_response.originalFile` 存在，`Write` 建立新檔時是 null，沒有實測過。
+Decision: 用 scratch 目錄實際跑 `claude --plugin-dir`，傾印 hook 的 stdin。確認 `Write`（`tool_response.type` 為 `create`）的 `originalFile` 是 null，`Edit` 的 `originalFile` 是改動前全文，另有 `structuredPatch`、`filePath`、`oldString`、`newString`；`session_id`、`cwd` 在最上層。所以 `cli.py` 照計畫以 `originalFile` 為主，只有它不是字串時才退回 `new_string`／`edits[].new_string`。`hooks/run.sh` 用 `${0%/*}` 而不是 `dirname`，找 Python 用 `case` 比對 `--version` 輸出而不是 `grep`，這樣 PATH 裡什麼都沒有時也安靜放行。`${CLAUDE_PLUGIN_ROOT}` 在 `commands/report.md` 的 `!` 指令裡有被代換成安裝路徑。
+Reason: 計畫要求以實測為準。放行必須安靜：缺少 Python 時不能在 stderr 留下訊息。
+
+## 2026-12-20 — `commands/report.md` 不預先授權 shell 指令
+
+Before: 可以在 frontmatter 加 `allowed-tools: Bash(sh *)`，讓 `/zhtw-hooks:report` 在非互動模式不用核准。
+Decision: 不加。非互動（`-p`）模式下，`!` 指令會因為需要核准而失敗；互動模式由使用者核准一次即可。
+Reason: `Bash(sh *)` 會替所有 sh 指令預先授權，範圍太大；是否預先授權應由使用者在自己的 settings 決定。

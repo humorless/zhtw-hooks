@@ -1,0 +1,11 @@
+{
+  "name": "zhtw-hooks",
+  "version": "0.1.0",
+  "description": "Reports Simplified Chinese characters that an AI agent writes into Traditional Chinese (Taiwan) files",
+  "author": {
+    "name": "humorless"
+  },
+  "homepage": "https://github.com/humorless/zhtw-hooks",
+  "repository": "https://github.com/humorless/zhtw-hooks",
+  "license": "MIT"
+}
