@@ -1,0 +1,15 @@
+{
+  "name": "zhtw-hooks",
+  "description": "zhtw-hooks 的 plugin marketplace",
+  "owner": {
+    "name": "humorless"
+  },
+  "plugins": [
+    {
+      "name": "zhtw-hooks",
+      "source": "./",
+      "description": "AI agent 寫入繁體中文（台灣）檔案後，找出混進的簡體字並記錄下來，只報告不修正",
+      "version": "0.1.0"
+    }
+  ]
+}

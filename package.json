@@ -1,0 +1,23 @@
+{
+  "name": "zhtw-hooks",
+  "version": "0.1.0",
+  "description": "AI agent 寫入繁體中文（台灣）檔案後，找出混進的簡體字並記錄下來，只報告不修正。",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/zhtw-hooks.js"
+    ]
+  },
+  "files": [
+    "zhtw_hooks",
+    "data",
+    "extensions",
+    "hooks",
+    "LICENSE",
+    "NOTICE"
+  ]
+}

@@ -1,0 +1,18 @@
+zhtw-hooks
+Copyright (c) 2026 humorless
+Licensed under the MIT License (see LICENSE).
+
+This product includes data from OpenCC (Open Chinese Convert).
+
+  Source:    https://github.com/BYVoid/OpenCC
+  Tag:       ver.1.4.2
+  Directory: data/dictionary
+  Copyright: Carbo Kuo and contributors
+  License:   Apache License, Version 2.0
+
+The files in data/opencc/ (STCharacters.txt, TSCharacters.txt,
+TWVariants.txt) are unmodified copies of the OpenCC originals. The full
+Apache-2.0 license text is in data/opencc/LICENSE.
+
+data/simplified.json and data/traditional_only.txt are derived from those
+files by scripts/gen_tables.py.
