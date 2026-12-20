@@ -14,6 +14,8 @@ Reason: 使用者以 OpenCC 1.4.2 實測過上述誤轉；在 zhtw-guard 的同�
 
 ## 2026-12-20 — 整份檔案有繁體專用字才檢查，而且只報這次寫入的文字
 
+Superseded by: 2026-12-20 — 核心輸入是「檔案路徑＋寫入前內容」，用 difflib 找出變動行
+
 Before: Big5 hook 每次檢查整份檔案，舊內容一直被重複報；純簡中檔案也會被報。
 Decision: 寫入後的整份檔案至少有一個繁體專用字才檢查。只報 Edit／MultiEdit 的 `new_string`、新檔 Write 的內容，以及 Write 覆寫時有變動的行。排除程式碼區塊、行內程式碼與 URL。不設副檔名白名單。
 Reason: 使用者規則：「有繁體專用字就認定整份應該是繁中」。Write 覆寫只報變動行是 builder check 指出的矛盾（整份重報會違反反目標「不重複報舊問題」）。
@@ -92,6 +94,26 @@ Reason: 一個永遠失敗的指標沒有資訊；分數相同是實測結果，
 
 ## 2026-12-20 — pi 轉接層：純 JavaScript、Biome，Python 查找結果快取
 
+Superseded by: 2026-12-20 — 授權：程式碼 MIT，OpenCC 資料 Apache-2.0 另以 NOTICE 說明
+
 Before: 可以用 TypeScript 寫 pi extension（pi 文件範例都是 .ts），lint 用 ESLint，或每次 tool_result 都重新找 Python。
 Decision: `extensions/zhtw-hooks.js` 用純 JavaScript（ESM，`package.json` 設 `"type": "module"`），pi 直接載入，不需要建置步驟，也不需要 devDependencies；測試用內建的 `node:test`，lint 與格式化用 Biome（`biome.json` 只設兩空白縮排與行寬 120，不寫 `$schema` 以免綁死版本）。`tool_call` 只記下改動前內容、不回傳值（不擋）；`tool_result` 用 `pi.exec` 呼叫 `bin/zhtw-hooks.py check`，因為 `pi.exec` 無法傳 stdin，所以輸入寫成 `os.tmpdir()` 底下的暫存檔，用完即刪。Python 依 `python3`、`python`、`py -3` 查找，結果（含「找不到」）快取在閉包裡，找不到就整個停用。`package.json` 暫不寫 `license`，等授權檔定案再補。
 Reason: 少一層建置，使用者安裝（`pi install`）後立即可用；只放行不阻擋，與「只報告，絕不修改使用者的檔案」一致；找不到 Python 時安靜放行，與 Claude Code 端的 `hooks/run.sh` 行為一致。
+
+## 2026-12-20 — 核心輸入是「檔案路徑＋寫入前內容」，用 difflib 找出變動行
+
+Before: 設計文件寫的是只報 Edit／MultiEdit 的每個 `new_string`（pi 的 edit 是對應的新文字），也就是直接看工具輸入裡新寫入的文字片段。
+Decision: 核心 `check.check_write` 只收檔案路徑與寫入前的全文（新檔為 null），寫入後再讀檔，以 `difflib.SequenceMatcher`（`autojunk=False`）比對，取 `replace`／`insert` 的行當作這次寫入的行；行號一律從寫入後的檔案算。只有拿不到寫入前內容、又有編輯片段時，才在寫入後的檔案裡找片段出現的行（`snippet_lines`）。Claude Code 端用 `tool_response.originalFile`，pi 端在 `tool_call` 時自己讀檔留下寫入前內容。
+Reason: 兩個 agent 的工具輸入格式不同，「路徑＋寫入前內容」是兩邊都拿得到的共同形式，核心因此不需要認識任何 agent；直接看寫入後的檔案，行號才會和 report 一致，Write 覆寫也只報有變動的行。
+
+## 2026-12-20 — 授權：程式碼 MIT，OpenCC 資料 Apache-2.0 另以 NOTICE 說明
+
+Before: `package.json` 暫時沒有 `license`，等授權檔定案再補。
+Decision: `LICENSE` 用 MIT（Copyright 2026 humorless），`package.json` 與 `.claude-plugin/plugin.json` 都寫 `"license": "MIT"`。`NOTICE` 說明 `data/opencc/` 是 OpenCC `ver.1.4.2` 的原檔（Apache-2.0，Copyright Carbo Kuo and contributors），`data/simplified.json` 與 `data/traditional_only.txt` 由它產生；Apache-2.0 全文放在 `data/opencc/LICENSE`。
+Reason: 主控端裁示用 MIT。Apache-2.0 允許與 MIT 程式碼一起散布，只要保留授權全文與出處，NOTICE 讓這點在 repo 根目錄就看得到。
+
+## 2026-12-20 — README 照實寫出 eval 分數相同與 pi 尚未實機測試
+
+Before: README 可以只列單元測試與 eval 分數。
+Decision: README 的「驗證」一節寫明 eval 有裝／沒裝都是 1.00，原因是 agent 自己改掉了草稿裡的簡體字，這個案例分不出差別，待辦是設計更難的案例；也寫明 pi 擴充只用模擬的 pi 物件測試過，還沒在真的 pi 上跑。markdownlint 檢查排除 `.superpowers/`（git 忽略的工作檔）與 `evals/results/`。
+Reason: 對使用者照實報告驗證範圍；沒做過的驗證不寫成做過。
