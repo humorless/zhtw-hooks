@@ -5,12 +5,20 @@ from __future__ import annotations
 from difflib import SequenceMatcher
 
 
+def _lines(text: str) -> list[str]:
+    """Split on newline only, like scan.py, dropping the empty tail after a final newline."""
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
 def changed_lines(before: str | None, after: str) -> set[int]:
     """1-based line numbers in `after` that are new or replaced relative to `before`."""
-    after_lines = after.splitlines()
+    after_lines = _lines(after)
     if before is None:
         return set(range(1, len(after_lines) + 1))
-    matcher = SequenceMatcher(None, before.splitlines(), after_lines, autojunk=False)
+    matcher = SequenceMatcher(None, _lines(before), after_lines, autojunk=False)
     lines: set[int] = set()
     for tag, _i1, _i2, j1, j2 in matcher.get_opcodes():
         if tag in ("replace", "insert"):
@@ -27,7 +35,7 @@ def snippet_lines(after: str, snippets: list[str]) -> set[int]:
         start = after.find(snippet)
         while start != -1:
             first = after.count("\n", 0, start) + 1
-            last = first + snippet.count("\n")
+            last = first + snippet.rstrip("\n").count("\n")
             lines.update(range(first, last + 1))
             start = after.find(snippet, start + 1)
     return lines

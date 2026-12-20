@@ -26,6 +26,22 @@ class DiffTest(unittest.TestCase):
         after = "一\n二这\n三\n二这\n"
         self.assertEqual(diff.snippet_lines(after, ["二这"]), {2, 4})
 
+    def test_trailing_newline_snippet_covers_only_its_line(self):
+        after = "一\n二这\n三\n"
+        self.assertEqual(diff.snippet_lines(after, ["二这\n"]), {2})
+
+    def test_line_separator_char_does_not_shift_lines(self):
+        sep = chr(0x2028)
+        before = "a" + sep + "b\nc\n"
+        after = "a" + sep + "b\nC\n"
+        self.assertEqual(diff.changed_lines(before, after), {2})
+
+    def test_pure_deletion_reports_nothing(self):
+        self.assertEqual(diff.changed_lines("a\nb\nc\n", "a\nc\n"), set())
+
+    def test_empty_before_reports_all_lines(self):
+        self.assertEqual(diff.changed_lines("", "a\nb\n"), {1, 2})
+
     def test_snippet_not_found_is_ignored(self):
         self.assertEqual(diff.snippet_lines("一\n二\n", ["没有"]), set())
 
