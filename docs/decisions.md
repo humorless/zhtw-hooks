@@ -53,3 +53,9 @@ Reason: 使用者決定。大陸用語的誤報風險比字表高（zhtw-guard �
 Before: 原本只打算用 `claude plugin eval` 做有裝／沒裝對照。
 Decision: 單元測試驗證判斷是否正確（必須報、不能誤報、只報新文字、log）。eval 用「同事的繁中草稿裡混了簡體字」的情境做對照；「log 有記錄」只當作不計分的 plugin 觸發指標。如果兩邊分數一樣，照實記錄、列為待辦，之後另外開 subagent 探討，不擋住發布。
 Reason: 模型自己寫出簡體字的情況無法在 sandbox 裡穩定重現。jit-context 的 eval 筆記指出 `additionalContext` 不會出現在 trace 裡。分數一樣時怎麼處理由使用者決定。
+
+## 2026-12-20 — 字表產生後一併提交，執行時只讀 JSON 與文字檔
+
+Before: 可以在使用者執行時直接解析 OpenCC 原檔，或在安裝時才產生字表。
+Decision: `scripts/gen_tables.py` 從 `data/opencc/` 原檔產生 `data/simplified.json`（3795 字）與 `data/traditional_only.txt`（3170 字），產生結果也提交進 repo；`zhtw_hooks/tables.py` 只讀這兩個檔案並用 `lru_cache` 快取。`tests/` 放 `__init__.py`，避免被 pyenv site-packages 裡另一個叫 `tests` 的套件蓋掉。
+Reason: 使用者不需要 OpenCC，也不需要任何安裝步驟；產生結果可以在 diff 中審閱。
