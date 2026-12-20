@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from . import tables
 
 # A URL ends at whitespace or CJK/full-width punctuation; a trailing ASCII
-# sentence mark is left as text. Non-ASCII letters (IRI paths) stay in the URL.
-_INLINE = re.compile(
-    r"`[^`\n]+`|https?://[^\s\u3000-\u303f\uff00-\uffef]+?(?=[.,;:)!?]*(?:[\s\u3000-\u303f\uff00-\uffef]|$))"
-)
+# sentence mark is trimmed in code and left as text (a lookahead for it is
+# quadratic). Non-ASCII letters (IRI paths) stay in the URL.
+_INLINE = re.compile(r"`[^`\n]+`|https?://[^\s\u3000-\u303f\uff00-\uffef]+")
+_URL_TAIL = ".,;:)!?"
 _FENCES = ("```", "~~~")
 
 
@@ -23,7 +23,11 @@ class Finding:
 
 
 def _blank(match: re.Match[str]) -> str:
-    return " " * len(match.group(0))
+    s = match.group(0)
+    if s.startswith("`"):
+        return " " * len(s)
+    keep = len(s.rstrip(_URL_TAIL))
+    return " " * keep + s[keep:]
 
 
 def mask(text: str) -> str:
@@ -33,7 +37,8 @@ def mask(text: str) -> str:
     for line in text.split("\n"):
         marker = line.lstrip()[:3]
         if fence is None:
-            if marker in _FENCES:
+            # A marker closed later on the same line is inline code, not a fence.
+            if marker in _FENCES and marker not in line.lstrip()[3:]:
                 fence = marker
                 out.append(" " * len(line))
             else:

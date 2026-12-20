@@ -39,6 +39,18 @@ class ScanTest(unittest.TestCase):
         masked = scan.mask("見 https://example.com/a). 這")
         self.assertEqual(masked, "見 " + " " * len("https://example.com/a") + "). 這")
 
+    def test_url_with_long_dot_run_is_linear(self):
+        import time
+
+        start = time.perf_counter()
+        found = scan.find_simplified("https://a" + "." * 20000 + "x 这")
+        self.assertLess(time.perf_counter() - start, 0.5)
+        self.assertEqual([x.char for x in found], ["这"])
+
+    def test_single_line_triple_backtick_span_is_not_a_fence(self):
+        found = scan.find_simplified("```x``` 說明\n這裡有数字\n")
+        self.assertEqual([(x.line, x.char) for x in found], [(2, "数")])
+
     def test_lines_filter(self):
         text = "数\n这\n"
         self.assertEqual([x.line for x in scan.find_simplified(text, {2})], [2])
