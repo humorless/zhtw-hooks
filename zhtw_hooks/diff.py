@@ -18,11 +18,31 @@ def changed_lines(before: str | None, after: str) -> set[int]:
     after_lines = _lines(after)
     if before is None:
         return set(range(1, len(after_lines) + 1))
-    matcher = SequenceMatcher(None, _lines(before), after_lines, autojunk=False)
+    before_lines = _lines(before)
+    # Strip the common head and tail first: SequenceMatcher is slow on long
+    # files with many repeated lines (blank lines in Markdown), and a typical
+    # edit touches a small region.
+    limit = min(len(before_lines), len(after_lines))
+    head = 0
+    while head < limit and before_lines[head] == after_lines[head]:
+        head += 1
+    tail = 0
+    while (
+        tail < limit - head
+        and before_lines[len(before_lines) - 1 - tail]
+        == after_lines[len(after_lines) - 1 - tail]
+    ):
+        tail += 1
+    matcher = SequenceMatcher(
+        None,
+        before_lines[head : len(before_lines) - tail],
+        after_lines[head : len(after_lines) - tail],
+        autojunk=False,
+    )
     lines: set[int] = set()
     for tag, _i1, _i2, j1, j2 in matcher.get_opcodes():
         if tag in ("replace", "insert"):
-            lines.update(range(j1 + 1, j2 + 1))
+            lines.update(range(head + j1 + 1, head + j2 + 1))
     return lines
 
 

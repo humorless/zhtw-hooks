@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 import unittest
 
 from zhtw_hooks import diff
@@ -21,6 +22,21 @@ class DiffTest(unittest.TestCase):
 
     def test_changed_lines_crlf(self):
         self.assertEqual(diff.changed_lines("a\r\nb", "a\r\nB"), {2})
+
+    def test_large_markdown_one_line_edit_is_fast(self):
+        paras = [f"第 {i} 段文字。" for i in range(15_000)]
+        before = "\n\n".join(paras) + "\n"
+        edited = list(paras)
+        edited[7_000] = "第 7000 段文字，改了。"
+        after = "\n\n".join(edited) + "\n"
+        start = time.monotonic()
+        result = diff.changed_lines(before, after)
+        elapsed = time.monotonic() - start
+        self.assertEqual(result, {7_000 * 2 + 1})
+        self.assertLess(elapsed, 2.0)
+
+    def test_insert_inside_repeated_lines(self):
+        self.assertEqual(diff.changed_lines("a\n\n\nb\n", "a\n\n\n\nb\n"), {4})
 
     def test_fallback_snippet_lines(self):
         after = "一\n二这\n三\n二这\n"
