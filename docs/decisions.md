@@ -83,3 +83,9 @@ Reason: 計畫要求以實測為準。放行必須安靜：缺少 Python 時不�
 Before: 可以在 frontmatter 加 `allowed-tools: Bash(sh *)`，讓 `/zhtw-hooks:report` 在非互動模式不用核准。
 Decision: 不加。非互動（`-p`）模式下，`!` 指令會因為需要核准而失敗；互動模式由使用者核准一次即可。
 Reason: `Bash(sh *)` 會替所有 sh 指令預先授權，範圍太大；是否預先授權應由使用者在自己的 settings 決定。
+
+## 2026-12-20 — pi 轉接層：純 JavaScript、Biome，Python 查找結果快取
+
+Before: 可以用 TypeScript 寫 pi extension（pi 文件範例都是 .ts），lint 用 ESLint，或每次 tool_result 都重新找 Python。
+Decision: `extensions/zhtw-hooks.js` 用純 JavaScript（ESM，`package.json` 設 `"type": "module"`），pi 直接載入，不需要建置步驟，也不需要 devDependencies；測試用內建的 `node:test`，lint 與格式化用 Biome（`biome.json` 只設兩空白縮排與行寬 120，不寫 `$schema` 以免綁死版本）。`tool_call` 只記下改動前內容、不回傳值（不擋）；`tool_result` 用 `pi.exec` 呼叫 `bin/zhtw-hooks.py check`，因為 `pi.exec` 無法傳 stdin，所以輸入寫成 `os.tmpdir()` 底下的暫存檔，用完即刪。Python 依 `python3`、`python`、`py -3` 查找，結果（含「找不到」）快取在閉包裡，找不到就整個停用。`package.json` 暫不寫 `license`，等授權檔定案再補。
+Reason: 少一層建置，使用者安裝（`pi install`）後立即可用；只放行不阻擋，與「只報告，絕不修改使用者的檔案」一致；找不到 Python 時安靜放行，與 Claude Code 端的 `hooks/run.sh` 行為一致。

@@ -1,0 +1,21 @@
+{
+  "name": "zhtw-hooks",
+  "version": "0.1.0",
+  "description": "Reports Simplified Chinese characters an AI agent writes into Traditional Chinese (Taiwan) files.",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/zhtw-hooks.js"
+    ]
+  },
+  "files": [
+    "bin",
+    "zhtw_hooks",
+    "data",
+    "extensions",
+    "hooks"
+  ]
+}
