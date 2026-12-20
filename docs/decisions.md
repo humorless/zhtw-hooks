@@ -123,3 +123,9 @@ Reason: 對使用者照實報告驗證範圍；沒做過的驗證不寫成做過
 Before: 入口程式是 `bin/zhtw-hooks.py`。`check.check_write` 呼叫 `log.append` 時如果發生 `OSError`（目錄沒有寫入權限、`ZHTW_HOOKS_LOG` 指到不能用的位置、清理舊記錄失敗），例外一路傳到 `cli.main`，agent 收不到任何訊息。
 Decision: 用 `git mv` 把入口程式移到 `hooks/zhtw-hooks.py`，`sys.path` 一樣往上兩層指到 repo 根目錄；`hooks/run.sh`、`extensions/zhtw-hooks.js`、`package.json` 的 `files` 與計畫文件跟著改，`bin/` 不再存在。`check_write` 用 `try` 包住 `log.append`，發生 `OSError` 時訊息照樣回傳，只把「已記錄到 {log_path}。」換成「無法寫入 log（{log_path}），這次沒有記錄。」，其餘文字（包括 report 指令那句）不變。`log.append` 自己吞掉清理舊記錄時的 `OSError`，因為新記錄已經寫進去了，下次寫入會再清理；所以 `check_write` 看到的 `OSError` 一定代表這次沒有記錄。
 Reason: `claude plugin validate . --strict` 指出 claude.ai 不接受含 `bin/` 檔案的 plugin。告知 agent 是這個工具的主要目的，log 只是輔助，log 壞掉不應該讓告知消失；訊息照實說沒有記錄，agent 才不會以為之後跑 report 找得到。
+
+## 2026-12-20 — 網址遮蔽停在空白與全形標點，不限 ASCII
+
+Before: `scan.py` 用 `https?://\S+` 遮蔽網址，會把後面的全形逗號和整段中文一起吃掉。審查建議改成只比對 ASCII（`https?://[!-~]+`）並去掉結尾的 `.,;:)!?`。
+Decision: 網址遇到空白、CJK 標點（U+3000–U+303F）或全形字元（U+FF00–U+FFEF）就結束，結尾的 ASCII `.,;:)!?` 不算網址；網址路徑裡的中文字（例如 `https://example.com/这个`）仍然算網址的一部分，不檢查。
+Reason: 只限 ASCII 會讓既有測試 `test_inline_code_and_url_ignored`（路徑含中文的網址不報）失敗，維基百科之類的網址常直接貼中文路徑，報出來是誤報。改成以全形標點為界，一樣修好 `請見 https://example.com，这里有说明。` 漏報的問題。

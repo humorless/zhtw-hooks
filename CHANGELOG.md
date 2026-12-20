@@ -9,4 +9,5 @@
 - 共用 log（`~/.local/state/zhtw-hooks/log.jsonl`，可用 `XDG_STATE_HOME`、`ZHTW_HOOKS_LOG` 改位置），超過 30 天的記錄自動刪除。
 - report 指令列出還沒改的簡體字，預設只列目前專案，`--all` 列全部。
 - Claude Code plugin（PostToolUse hook 與 `/zhtw-hooks:report`）。
-- pi package（`tool_result` 擴充與 `/zhtw-report`）。
+- pi package（`tool_result` 擴充與 `/zhtw-report`）。`/zhtw-report` 沒有要改的地方或執行失敗時只顯示通知。
+- log 寫不進去時，訊息照樣送給 agent，並說明這次沒有記錄。
