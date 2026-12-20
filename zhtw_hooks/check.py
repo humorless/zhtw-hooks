@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from . import log
 from .diff import changed_lines, snippet_lines
-from .scan import find_simplified, is_traditional_doc
+from .scan import Finding, find_simplified, is_traditional_doc
 
 LOCKFILES = {
     "package-lock.json",
@@ -28,7 +28,11 @@ MAX_BYTES = 1_048_576
 MAX_LISTED = 20
 
 
-def _read_text(path: str) -> str | None:
+def format_row(finding: Finding) -> str:
+    return f"- 第 {finding.line} 行：{finding.char} → {'／'.join(finding.suggestions)}"
+
+
+def read_text(path: str) -> str | None:
     if os.path.basename(path) in LOCKFILES:
         return None
     try:
@@ -56,7 +60,7 @@ def check_write(
     cwd: str,
     now: datetime,
 ) -> str | None:
-    after = _read_text(path)
+    after = read_text(path)
     if after is None or not is_traditional_doc(after):
         return None
     if before is None and snippets:
@@ -86,10 +90,7 @@ def check_write(
         now,
     )
 
-    rows = [
-        f"- 第 {f.line} 行：{f.char} → {'／'.join(f.suggestions)}"
-        for f in findings[:MAX_LISTED]
-    ]
+    rows = [format_row(f) for f in findings[:MAX_LISTED]]
     if len(findings) > MAX_LISTED:
         rows.append(f"……另有 {len(findings) - MAX_LISTED} 處，見 log")
     return (
