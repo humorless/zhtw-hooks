@@ -69,10 +69,12 @@ def test_flags_simplified_only(self):
         self.assertEqual(s[ch][0], first)
     self.assertEqual(s["发"], ["發", "髮"])
 
+
 def test_never_flags_shared_forms(self):
     s = tables.simplified()
     for ch in "干后里台只面云范准系着么擾皇公隻堃喆":
         self.assertNotIn(ch, s)
+
 
 def test_traditional_only(self):
     t = tables.traditional_only()
@@ -142,33 +144,40 @@ def test_reports_single_char_in_traditional_sentence(self):
     f = scan.find_simplified("這是測試。\n資料庫裡的数據很多。\n")
     self.assertEqual(f, [scan.Finding(2, "数", ("數",))])
 
+
 def test_reports_ambiguous_with_all_candidates(self):
     f = scan.find_simplified("頭发")
     self.assertEqual(f[0].suggestions, ("發", "髮"))
+
 
 def test_no_false_positives(self):
     text = "干擾、皇后、公里、台灣、一隻、只有。✅ ✓ é 堃 喆"
     self.assertEqual(scan.find_simplified(text), [])
 
+
 def test_fenced_block_ignored(self):
     text = "說明：\n```\n这是简体范例\n```\n"
     self.assertEqual(scan.find_simplified(text), [])
 
+
 def test_unclosed_fence_ignored_to_end(self):
     self.assertEqual(scan.find_simplified("說明\n```\n这个\n"), [])
+
 
 def test_inline_code_and_url_ignored(self):
     text = "請看 `这个` 與 https://example.com/这个 。"
     self.assertEqual(scan.find_simplified(text), [])
 
+
 def test_lines_filter(self):
     text = "数\n这\n"
     self.assertEqual([x.line for x in scan.find_simplified(text, {2})], [2])
 
+
 def test_gate(self):
     self.assertTrue(scan.is_traditional_doc("這份文件"))
     self.assertFalse(scan.is_traditional_doc("这份文件全部是简体"))
-    self.assertFalse(scan.is_traditional_doc("台北 公里 干擾"))   # 無繁體專用字
+    self.assertFalse(scan.is_traditional_doc("台北 公里 干擾"))  # 無繁體專用字
     self.assertFalse(scan.is_traditional_doc("```\n這\n```"))  # 只在程式碼區塊裡
 ```
 
@@ -214,18 +223,22 @@ git commit -m "Add simplified-character scanner with traditional-document gate"
 def test_new_file_all_lines(self):
     self.assertEqual(diff.changed_lines(None, "a\nb\n"), {1, 2})
 
+
 def test_overwrite_reports_only_changed(self):
     before = "舊的数字\n第二行\n"
     after = "舊的数字\n第二行改了这\n"
     self.assertEqual(diff.changed_lines(before, after), {2})
+
 
 def test_changed_lines_multiple_hunks(self):
     before = "a\nb\nc\nd\n"
     after = "A\nb\nc\nD\n"
     self.assertEqual(diff.changed_lines(before, after), {1, 4})
 
+
 def test_changed_lines_crlf(self):
     self.assertEqual(diff.changed_lines("a\r\nb", "a\r\nB"), {2})
+
 
 def test_fallback_snippet_lines(self):
     after = "一\n二这\n三\n二这\n"
@@ -276,14 +289,24 @@ git commit -m "Report only lines changed by the write"
 
 ```python
 def test_reports_and_logs(self):  # 繁中檔案新增一行含「数」
-    msg = check.check_write(p, before="這是文件。\n", agent="claude-code", session="s1", cwd=d, now=NOW)
+    msg = check.check_write(
+        p, before="這是文件。\n", agent="claude-code", session="s1", cwd=d, now=NOW
+    )
     self.assertIn("第 2 行：数 → 數", msg)
     [e] = log.read()
-    self.assertEqual((e["agent"], e["line"], e["char"], e["suggestions"]), ("claude-code", 2, "数", ["數"]))
+    self.assertEqual(
+        (e["agent"], e["line"], e["char"], e["suggestions"]),
+        ("claude-code", 2, "数", ["數"]),
+    )
 
-def test_pure_simplified_file_skipped(self): ...      # 檔案內容「这是简体文件」→ None，log 為空
-def test_old_problem_not_reported(self): ...          # before 已含「数」，after 只改別行 → None
-def test_skips_lockfile_binary_large_nonutf8_missing(self): ...  # 五種各一個檔案 → 全部 None
+
+def test_pure_simplified_file_skipped(
+    self,
+): ...  # 檔案內容「这是简体文件」→ None，log 為空
+def test_old_problem_not_reported(self): ...  # before 已含「数」，after 只改別行 → None
+def test_skips_lockfile_binary_large_nonutf8_missing(
+    self,
+): ...  # 五種各一個檔案 → 全部 None
 def test_message_copy(self):
     msg = check.check_write(...)  # 一處「数」
     self.assertEqual(msg, MESSAGE_FIXTURE)
@@ -359,9 +382,13 @@ zhtw-hooks：2 個檔案還有簡體字
 - [ ] **Step 1: 寫失敗的測試**
 
 ```python
-def test_lists_only_remaining(self): ...     # log 有兩個檔案，其中一個已修正 → 只列另一個，行號是目前的行號
+def test_lists_only_remaining(
+    self,
+): ...  # log 有兩個檔案，其中一個已修正 → 只列另一個，行號是目前的行號
 def test_deleted_file_not_listed(self): ...
-def test_scoped_to_cwd_unless_all(self): ... # 一個在 cwd 內、一個在外 → 預設列 1 個，all_projects=True 列 2 個
+def test_scoped_to_cwd_unless_all(
+    self,
+): ...  # 一個在 cwd 內、一個在外 → 預設列 1 個，all_projects=True 列 2 個
 def test_empty(self):
     self.assertEqual(report.build(d), "zhtw-hooks：沒有還沒改的簡體字。")
 ```
