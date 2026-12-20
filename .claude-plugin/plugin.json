@@ -1,7 +1,7 @@
 {
   "name": "zhtw-hooks",
   "version": "0.1.0",
-  "description": "Reports Simplified Chinese characters that an AI agent writes into Traditional Chinese (Taiwan) files",
+  "description": "AI agent 寫入繁體中文（台灣）檔案後，找出混進的簡體字並記錄下來，只報告不修正",
   "author": {
     "name": "humorless"
   },
