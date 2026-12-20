@@ -59,3 +59,9 @@ Reason: 模型自己寫出簡體字的情況無法在 sandbox 裡穩定重現。
 Before: 可以在使用者執行時直接解析 OpenCC 原檔，或在安裝時才產生字表。
 Decision: `scripts/gen_tables.py` 從 `data/opencc/` 原檔產生 `data/simplified.json`（3795 字）與 `data/traditional_only.txt`（3170 字），產生結果也提交進 repo；`zhtw_hooks/tables.py` 只讀這兩個檔案並用 `lru_cache` 快取。`tests/` 放 `__init__.py`，避免被 pyenv site-packages 裡另一個叫 `tests` 的套件蓋掉。
 Reason: 使用者不需要 OpenCC，也不需要任何安裝步驟；產生結果可以在 diff 中審閱。
+
+## 2026-12-20 — log 清理放在寫入之後，只在最舊一筆過期時才重寫
+
+Before: 可以每次寫入都重寫整個 log，或另外排程清理。
+Decision: `log.append` 先以 `"a"` 模式一次寫入所有行，再檢查檔案第一筆的 `ts`；只有它早於 30 天前才讀全部、過濾，寫到同目錄暫存檔後 `os.replace`。`ts` 缺漏或無法解析的行一律保留。訊息最多列 20 筆，其餘寫進 log 並提示「另有 N 處」。
+Reason: 平常寫入只是附加，不動既有檔案；清理失敗不影響已寫入的記錄（呼叫端對任何錯誤都放行）。log 依時間順序附加，第一筆最舊，所以看第一筆就足以決定要不要清理。

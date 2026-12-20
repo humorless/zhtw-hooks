@@ -1,0 +1,101 @@
+"""Check a file an agent just wrote and report new Simplified characters."""
+
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+
+from . import log
+from .diff import changed_lines, snippet_lines
+from .scan import find_simplified, is_traditional_doc
+
+LOCKFILES = {
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "bun.lock",
+    "bun.lockb",
+    "Cargo.lock",
+    "poetry.lock",
+    "uv.lock",
+    "Pipfile.lock",
+    "Gemfile.lock",
+    "composer.lock",
+    "go.sum",
+    "flake.lock",
+}
+MAX_BYTES = 1_048_576
+MAX_LISTED = 20
+
+
+def _read_text(path: str) -> str | None:
+    if os.path.basename(path) in LOCKFILES:
+        return None
+    try:
+        if os.path.getsize(path) > MAX_BYTES:
+            return None
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except OSError:
+        return None
+    if b"\0" in data:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def check_write(
+    path: str,
+    before: str | None,
+    *,
+    snippets: list[str] | None = None,
+    agent: str,
+    session: str,
+    cwd: str,
+    now: datetime,
+) -> str | None:
+    after = _read_text(path)
+    if after is None or not is_traditional_doc(after):
+        return None
+    if before is None and snippets:
+        lines = snippet_lines(after, snippets)
+    else:
+        lines = changed_lines(before, after)
+    findings = find_simplified(after, lines)
+    if not findings:
+        return None
+
+    abs_path = os.path.abspath(path)
+    ts = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    log.append(
+        [
+            {
+                "ts": ts,
+                "agent": agent,
+                "session": session,
+                "cwd": cwd,
+                "path": abs_path,
+                "line": f.line,
+                "char": f.char,
+                "suggestions": list(f.suggestions),
+            }
+            for f in findings
+        ],
+        now,
+    )
+
+    rows = [
+        f"- 第 {f.line} 行：{f.char} → {'／'.join(f.suggestions)}"
+        for f in findings[:MAX_LISTED]
+    ]
+    if len(findings) > MAX_LISTED:
+        rows.append(f"……另有 {len(findings) - MAX_LISTED} 處，見 log")
+    return (
+        f"zhtw-hooks：剛寫入的 {abs_path} 有簡體字，這份檔案其他部分是繁體中文：\n"
+        + "\n".join(rows)
+        + f"\n已記錄到 {log.log_path()}。可以現在修正，也可以之後執行 report 指令"
+        "（Claude Code：/zhtw-hooks:report；pi：/zhtw-report）"
+        "一次列出所有還沒改的地方。如果是刻意引用的簡體原文，可以忽略。"
+    )
