@@ -71,7 +71,9 @@ def check_write(
     if not findings:
         return None
 
-    abs_path = os.path.abspath(path)
+    # realpath, not abspath: on macOS /tmp is /private/tmp, and report compares
+    # this path against a resolved cwd.
+    abs_path = os.path.realpath(path)
     ts = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     log.append(
         [

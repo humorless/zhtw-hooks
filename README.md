@@ -55,7 +55,7 @@ log 是 JSON Lines，每個簡體字一行：
 {"ts": "2026-12-20T06:28:33Z", "agent": "claude-code", "session": "…", "cwd": "/home/me/proj", "path": "/home/me/proj/README.md", "line": 3, "char": "会", "suggestions": ["會"]}
 ```
 
-`ts` 是 UTC 時間，`agent` 是哪個 agent 寫的，`session` 是 agent 的 session ID，`cwd` 是當時的工作目錄，`path` 是檔案的絕對路徑，`line` 是行號，`char` 是簡體字，`suggestions` 是對應的繁體字。Claude Code 與 pi 共用同一份 log。每次寫入 log 時，超過 30 天的記錄會被刪掉。
+`ts` 是 UTC 時間，`agent` 是哪個 agent 寫的，`session` 是 agent 的 session ID，`cwd` 是當時的工作目錄，`path` 是檔案的絕對路徑（已解開符號連結，例如 macOS 的 `/tmp` 記成 `/private/tmp`），`line` 是行號，`char` 是簡體字，`suggestions` 是對應的繁體字。Claude Code 與 pi 共用同一份 log。每次寫入 log 時，超過 30 天的記錄會被刪掉。
 
 ### report 指令
 

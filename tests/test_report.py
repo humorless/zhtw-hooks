@@ -99,6 +99,20 @@ class ReportTest(unittest.TestCase):
         self.assertNotIn(sibling, scoped)
         self.assertIn("3 個檔案", report.build(proj, all_projects=True))
 
+    def test_symlinked_cwd_matches_resolved_paths(self):
+        p = self.make("proj/a.md", "這是文件。\n数。\n")
+        self.record(p, "数")
+        link = os.path.join(self.d, "link")
+        os.symlink(os.path.join(self.d, "proj"), link)
+        self.assertIn(p, report.build(link))
+
+    def test_logged_symlink_path_matches_resolved_cwd(self):
+        self.make("proj/a.md", "這是文件。\n数。\n")
+        link = os.path.join(self.d, "link")
+        os.symlink(os.path.join(self.d, "proj"), link)
+        self.record(os.path.join(link, "a.md"), "数")
+        self.assertIn("1 個檔案", report.build(os.path.join(self.d, "proj")))
+
     def test_non_utf8_file_skipped(self):
         p = os.path.join(self.d, "bin.md")
         Path(p).write_bytes(b"\xff\xfe\x00bad")

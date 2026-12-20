@@ -23,7 +23,7 @@ class CheckTest(unittest.TestCase):
     def setUp(self):
         self._saved = os.environ.get("ZHTW_HOOKS_LOG")
         self._tmp = tempfile.TemporaryDirectory()
-        self.d = self._tmp.name
+        self.d = os.path.realpath(self._tmp.name)
         os.environ["ZHTW_HOOKS_LOG"] = os.path.join(self.d, "state", "log.jsonl")
 
     def tearDown(self):
@@ -55,6 +55,18 @@ class CheckTest(unittest.TestCase):
         )
         self.assertEqual(e["ts"], "2026-12-20T06:00:00Z")
         self.assertEqual((e["session"], e["cwd"], e["path"]), ("s1", self.d, p))
+
+    def test_logs_resolved_path_through_symlink(self):
+        real = os.path.join(self.d, "real")
+        os.makedirs(real)
+        link = os.path.join(self.d, "link")
+        os.symlink(real, link)
+        Path(real, "a.md").write_text("這是文件。\n這裡有数。\n", encoding="utf-8")
+        msg = self.run_check(os.path.join(link, "a.md"))
+        resolved = os.path.join(real, "a.md")
+        self.assertIn(resolved, msg)
+        [e] = log.read()
+        self.assertEqual(e["path"], resolved)
 
     def test_pure_simplified_file_skipped(self):
         p = self.make("a.md", "这是简体文件\n")

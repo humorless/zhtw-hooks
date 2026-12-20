@@ -19,13 +19,13 @@ def _is_under(path: str, root: str) -> bool:
 
 
 def _logged_chars(cwd: str, all_projects: bool) -> dict[str, set[str]]:
-    root = os.path.abspath(cwd)
+    root = os.path.realpath(cwd)
     chars: dict[str, set[str]] = {}
     for entry in log.read():
         path, char = entry.get("path"), entry.get("char")
         if not isinstance(path, str) or not isinstance(char, str):
             continue
-        if all_projects or _is_under(path, root):
+        if all_projects or _is_under(os.path.realpath(path), root):
             chars.setdefault(path, set()).add(char)
     return chars
 
