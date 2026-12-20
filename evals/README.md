@@ -24,7 +24,7 @@ claude plugin eval . --trust-plugin --case draft-mixed --runs 1 --no-publish --k
 
 ## 結果
 
-2026-12-20，plugin 0.1.0，Claude Code 2.1.353，每邊 3 次：
+2026-12-20，plugin 0.1.0，Claude Code 2.1.353，模型 claude-opus-5-5，每邊 3 次（完整跑了兩次，兩次都是這個分數）：
 
 | 案例 | 有裝 | 沒裝 | Δ |
 | --- | --- | --- | --- |
@@ -32,6 +32,8 @@ claude plugin eval . --trust-plugin --case draft-mixed --runs 1 --no-publish --k
 
 - 兩邊分數一樣。agent 在「整理草稿」時自己就把 5 個簡體字改成繁體，也沒有把 干擾 等詞改錯，所以這個案例分不出 plugin 有沒有用。plugin 的 hook 是事後報告，不會擋，而 agent 寫出來的檔本來就沒有簡體字。
 - 這不代表 plugin 沒用：它處理的是 agent 真的寫出簡體字的情形，這份草稿沒有逼出那種情形。
+
+模型沒有用 `--model` 指定，是 eval 的預設模型。結果 JSON 與報告沒有記錄模型；`claude-opus-5-5` 取自保留下來的暫存目錄裡 `out/trace.jsonl` 的 init 事件（`"model":"claude-opus-5-5"`），與該次 session 紀錄裡每則回覆的 model 一致。
 
 ## 待辦
 
