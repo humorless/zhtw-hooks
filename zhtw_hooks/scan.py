@@ -7,7 +7,11 @@ from dataclasses import dataclass
 
 from . import tables
 
-_INLINE = re.compile(r"`[^`\n]+`|https?://\S+")
+# A URL ends at whitespace or CJK/full-width punctuation; a trailing ASCII
+# sentence mark is left as text. Non-ASCII letters (IRI paths) stay in the URL.
+_INLINE = re.compile(
+    r"`[^`\n]+`|https?://[^\s\u3000-\u303f\uff00-\uffef]+?(?=[.,;:)!?]*(?:[\s\u3000-\u303f\uff00-\uffef]|$))"
+)
 _FENCES = ("```", "~~~")
 
 

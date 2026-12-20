@@ -29,6 +29,16 @@ class ScanTest(unittest.TestCase):
         text = "請看 `这个` 與 https://example.com/这个 。"
         self.assertEqual(scan.find_simplified(text), [])
 
+    def test_url_stops_at_fullwidth_punctuation(self):
+        text = "請見 https://example.com，这里有说明。"
+        chars = [x.char for x in scan.find_simplified(text)]
+        self.assertIn("这", chars)
+        self.assertIn("说", chars)
+
+    def test_url_trailing_ascii_punctuation_is_text(self):
+        masked = scan.mask("見 https://example.com/a). 這")
+        self.assertEqual(masked, "見 " + " " * len("https://example.com/a") + "). 這")
+
     def test_lines_filter(self):
         text = "数\n这\n"
         self.assertEqual([x.line for x in scan.find_simplified(text, {2})], [2])
