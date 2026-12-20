@@ -7,6 +7,13 @@ import { fileURLToPath } from "node:url";
 const SCRIPT = fileURLToPath(new URL("../hooks/zhtw-hooks.py", import.meta.url));
 const CANDIDATES = [["python3"], ["python"], ["py", "-3"]];
 const TIMEOUT_MS = 10000;
+const REPORT_DESCRIPTION = "列出 zhtw-hooks 記錄中還沒改的簡體字";
+// Must match EMPTY in zhtw_hooks/report.py.
+const EMPTY_REPORT = "zhtw-hooks：沒有還沒改的簡體字。";
+// Same instruction as commands/report.md.
+const REPORT_INSTRUCTION =
+  "以下是 zhtw-hooks 記錄中、目前還沒改的簡體字。請依清單修正。" +
+  "每一處都要自己判斷是不是刻意引用的簡體原文；是的話就保留，不要改。";
 
 export default function (pi) {
   const pending = new Map();
@@ -85,12 +92,13 @@ export default function (pi) {
   });
 
   pi.registerCommand("zhtw-report", {
-    description: "List Simplified Chinese characters this tool reported and that remain in files",
+    description: REPORT_DESCRIPTION,
     handler: async (args, ctx) => {
+      const notify = (text, level) => ctx.ui?.notify(text, level);
       try {
         const python = await findPython();
         if (!python) {
-          ctx.ui?.notify("zhtw-hooks: Python 3 not found", "warning");
+          notify("zhtw-hooks：找不到 Python 3，無法產生報告。", "warning");
           return;
         }
         const [cmd, ...prefix] = python;
@@ -103,13 +111,22 @@ export default function (pi) {
           timeout: TIMEOUT_MS,
         });
         const text = (r.stdout ?? "").trim();
-        if (!text) {
-          ctx.ui?.notify("zhtw-hooks: nothing to report", "info");
+        if (r.code !== 0 || r.killed || !text) {
+          const detail = String(r.stderr ?? "").trim();
+          notify(`zhtw-hooks：Python 執行報告失敗${detail ? `：${detail}` : "。"}`, "error");
           return;
         }
-        pi.sendMessage({ customType: "zhtw-hooks", content: text, display: true }, { triggerTurn: true });
+        if (text === EMPTY_REPORT) {
+          notify(text, "info");
+          return;
+        }
+        pi.sendMessage(
+          { customType: "zhtw-hooks", content: `${REPORT_INSTRUCTION}\n\n${text}`, display: true },
+          { triggerTurn: true },
+        );
       } catch (error) {
         console.error("zhtw-hooks:", error);
+        notify(`zhtw-hooks：產生報告時發生錯誤：${error?.message ?? error}`, "error");
       }
     },
   });

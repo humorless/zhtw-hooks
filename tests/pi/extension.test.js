@@ -44,9 +44,16 @@ function makePi(exec) {
 function setup() {
   const dir = mkdtempSync(join(tmpdir(), "zhtw-pi-"));
   process.env.ZHTW_HOOKS_LOG = join(dir, "log.jsonl");
-  const ctx = { cwd: dir, sessionManager: { getSessionId: () => "sess-1" } };
-  return { dir, ctx };
+  const notes = [];
+  const ctx = {
+    cwd: dir,
+    sessionManager: { getSessionId: () => "sess-1" },
+    ui: { notify: (text, level) => notes.push({ text, level }) },
+  };
+  return { dir, ctx, notes };
 }
+
+const HAN = /\p{Script=Han}/u;
 
 const GOOD = "這是繁體中文的測試文件，內容都是臺灣常用的字。\n";
 
@@ -130,5 +137,45 @@ test("zhtw-report command sends the report into the conversation", async () => {
   await write_(handlers, ctx, dir, "f.md", `${GOOD}数據\n`);
   await commands["zhtw-report"].handler("--all", ctx);
   assert.equal(messages.length, 1);
-  assert.match(String(messages[0].message.content), /数/);
+  const content = String(messages[0].message.content);
+  assert.match(content, /^以下是 zhtw-hooks 記錄中、目前還沒改的簡體字。請依清單修正。/);
+  assert.match(content, /刻意引用的簡體原文；是的話就保留，不要改。\n\nzhtw-hooks：1 個檔案還有簡體字\n/);
+  assert.match(content, /数 → 數/);
+  assert.deepEqual(messages[0].options, { triggerTurn: true });
+});
+
+test("zhtw-report with nothing left notifies instead of starting a turn", async () => {
+  const { ctx, notes } = setup();
+  const { commands, messages } = makePi();
+  await commands["zhtw-report"].handler("", ctx);
+  assert.equal(messages.length, 0);
+  assert.deepEqual(notes, [{ text: "zhtw-hooks：沒有還沒改的簡體字。", level: "info" }]);
+});
+
+test("zhtw-report reports a Python failure", async () => {
+  const { ctx, notes } = setup();
+  const { commands, messages } = makePi(async (_cmd, args) =>
+    args.includes("--version")
+      ? { stdout: "Python 3.12.0", stderr: "", code: 0, killed: false }
+      : { stdout: "", stderr: "zhtw-hooks: OSError('boom')", code: 0, killed: false },
+  );
+  await commands["zhtw-report"].handler("", ctx);
+  assert.equal(messages.length, 0);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].level, "error");
+  assert.match(notes[0].text, /^zhtw-hooks：Python 執行報告失敗：.*boom/);
+});
+
+test("zhtw-report without Python notifies in Traditional Chinese", async () => {
+  const { ctx, notes } = setup();
+  const { commands, messages } = makePi(async () => ({ stdout: "", stderr: "", code: 127, killed: false }));
+  await commands["zhtw-report"].handler("", ctx);
+  assert.equal(messages.length, 0);
+  assert.deepEqual(notes, [{ text: "zhtw-hooks：找不到 Python 3，無法產生報告。", level: "warning" }]);
+});
+
+test("zhtw-report description is Traditional Chinese", () => {
+  const { commands } = makePi();
+  assert.equal(commands["zhtw-report"].description, "列出 zhtw-hooks 記錄中還沒改的簡體字");
+  assert.match(commands["zhtw-report"].description, HAN);
 });

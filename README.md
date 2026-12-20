@@ -64,7 +64,7 @@ log 是 JSON Lines，每個簡體字一行：
 report 指令會重新讀取 log 裡的檔案，列出這個工具報過、而且現在還在檔案裡的簡體字。已經改掉的、檔案已經不存在的，都不會列。
 
 - Claude Code：`/zhtw-hooks:report`。這個指令會執行一行 shell 指令，第一次使用時 Claude Code 會請你核准。
-- pi：`/zhtw-report`。結果會送進對話，讓 agent 依清單修正。
+- pi：`/zhtw-report`。有還沒改的簡體字時，結果連同修正指示（依清單修正，刻意引用的簡體原文保留）送進對話，讓 agent 處理；沒有要改的地方、或 Python 執行失敗時，只在 pi 介面顯示通知，不會讓 agent 開始新的一輪。
 
 預設只列目前專案目錄底下的檔案；加上 `--all`（例如 `/zhtw-hooks:report --all`）會列出 log 裡所有檔案。輸出長這樣：
 
