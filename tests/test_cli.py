@@ -242,6 +242,12 @@ class CliTest(unittest.TestCase):
             proc.stdout.decode("utf-8"), "zhtw-hooks：沒有還沒改的簡體字。\n"
         )
 
+    def test_hook_has_timeout(self):
+        spec = json.loads((ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
+        [group] = spec["hooks"]["PostToolUse"]
+        [command] = group["hooks"]
+        self.assertEqual(command["timeout"], 15)
+
     def test_no_python_passes(self):
         empty = os.path.join(self.d, "empty")
         os.makedirs(empty)
