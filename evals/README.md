@@ -37,5 +37,11 @@ claude plugin eval . --trust-plugin --case draft-mixed --runs 1 --no-publish --k
 
 ## 待辦
 
-- 之後另開 subagent 探討：把簡體字藏得更不顯眼（更少見的字、夾在程式碼註解或表格裡）、草稿拉長，看 agent 會不會漏掉，讓有裝／沒裝出現差距。
-- 找到會寫出簡體字的案例之後，補上 `plugin-fired` 指標，並確認 grader 讀不讀得到 sandbox HOME 底下的 log。
+- 2026-12-20 已另開 subagent 試了三個更難的案例，每邊各跑 1 次，兩邊都是 1.00，沒有拉開差距：
+  - `fill-sections`：把簡體來源檔的 10 段，用 Edit 一段一段轉成繁體補進文件。
+  - `quote-summary`：簡體使用者回饋逐字抄進 README，再寫繁體摘要；只評摘要和結論。
+  - `code-comments`：照簡體需求實作 4 個函式，docstring 和註解用繁體。
+- 三個案例裡，agent 都沒有把簡體字留在繁體內容中。`quote-summary` 的有裝那一邊，agent 在回覆裡提到檢查工具把引用的原話標成簡體字、刻意不改，可見 plugin 有觸發。
+- 還沒試的方向：用簡體寫的 prompt、更長的生成、較弱的模型。用 Bash（sed、cat）寫入的檔案不在 hook 的範圍內，不適合拿來測。
+- 補上 `plugin-fired` 指標：可以用 `quote-summary`，加一個只看有裝那一邊的 grader，檢查 agent 的回覆有沒有提到 zhtw-hooks。這個 grader 還沒實際跑過。
+- `scaffold_script` 要寫在案例目錄的 `case.yaml`（`context.scaffold_script`），執行時加 `--scaffold`，不能放在 `prompt.md` 的 frontmatter。
