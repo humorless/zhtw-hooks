@@ -75,22 +75,25 @@ def check_write(
     # this path against a resolved cwd.
     abs_path = os.path.realpath(path)
     ts = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    log.append(
-        [
-            {
-                "ts": ts,
-                "agent": agent,
-                "session": session,
-                "cwd": cwd,
-                "path": abs_path,
-                "line": f.line,
-                "char": f.char,
-                "suggestions": list(f.suggestions),
-            }
-            for f in findings
-        ],
-        now,
-    )
+    entries = [
+        {
+            "ts": ts,
+            "agent": agent,
+            "session": session,
+            "cwd": cwd,
+            "path": abs_path,
+            "line": f.line,
+            "char": f.char,
+            "suggestions": list(f.suggestions),
+        }
+        for f in findings
+    ]
+    try:
+        log.append(entries, now)
+        logged = f"已記錄到 {log.log_path()}。"
+    except OSError:
+        # Never lose the notice because the log is unwritable.
+        logged = f"無法寫入 log（{log.log_path()}），這次沒有記錄。"
 
     rows = [format_row(f) for f in findings[:MAX_LISTED]]
     if len(findings) > MAX_LISTED:
@@ -98,7 +101,7 @@ def check_write(
     return (
         f"zhtw-hooks：剛寫入的 {abs_path} 有簡體字，這份檔案其他部分是繁體中文：\n"
         + "\n".join(rows)
-        + f"\n已記錄到 {log.log_path()}。可以現在修正，也可以之後執行 report 指令"
+        + f"\n{logged}可以現在修正，也可以之後執行 report 指令"
         "（Claude Code：/zhtw-hooks:report；pi：/zhtw-report）"
         "一次列出所有還沒改的地方。如果是刻意引用的簡體原文，可以忽略。"
     )

@@ -106,6 +106,24 @@ class CheckTest(unittest.TestCase):
         msg = self.run_check(p)
         self.assertEqual(msg, MESSAGE_FIXTURE.format(path=p, log_path=log.log_path()))
 
+    @unittest.skipIf(os.name == "nt" or os.geteuid() == 0, "needs POSIX permissions")
+    def test_unwritable_log_still_returns_message(self):
+        locked = os.path.join(self.d, "locked")
+        os.makedirs(locked)
+        log_file = os.path.join(locked, "state", "log.jsonl")
+        os.environ["ZHTW_HOOKS_LOG"] = log_file
+        p = self.make("a.md", "這是文件。\n這裡有数。\n")
+        os.chmod(locked, 0o500)
+        try:
+            msg = self.run_check(p)
+        finally:
+            os.chmod(locked, 0o700)
+        expected = MESSAGE_FIXTURE.format(path=p, log_path=log_file).replace(
+            f"已記錄到 {log_file}。", f"無法寫入 log（{log_file}），這次沒有記錄。"
+        )
+        self.assertEqual(msg, expected)
+        self.assertFalse(os.path.exists(log_file))
+
     def test_truncates_listing_but_logs_all(self):
         body = "".join("這是文件，有数。\n" for _ in range(25))
         p = self.make("a.md", body)

@@ -199,8 +199,8 @@ class CliTest(unittest.TestCase):
             {"originalFile": OLD},
             env={"ZHTW_HOOKS_LOG": os.path.join(blocker, "log.jsonl")},
         )
-        self.assertEqual((proc.returncode, proc.stdout), (0, b""))
-        self.assertIn(b"zhtw-hooks:", proc.stderr)
+        self.assertIn("無法寫入 log", self.context(proc))
+        self.assertIn("第 2 行：数 → 數", self.context(proc))
 
     def test_report_subcommand(self):
         p = self.make("a.md", NEW_ONE)

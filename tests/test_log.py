@@ -86,6 +86,12 @@ class LogTest(unittest.TestCase):
         log.append([entry(NOW, 3)], NOW)
         self.assertEqual([e["line"] for e in log.read()], [2, 3])
 
+    def test_prune_failure_keeps_appended_entries(self):
+        log.append([entry(NOW - timedelta(days=31), 1)], NOW - timedelta(days=31))
+        with mock.patch.object(log.tempfile, "mkstemp", side_effect=OSError("full")):
+            log.append([entry(NOW, 2)], NOW)
+        self.assertEqual([e["line"] for e in log.read()], [1, 2])
+
     def test_no_rewrite_when_nothing_old(self):
         log.append([entry(NOW - timedelta(days=1), 1)], NOW)
         before = os.stat(log.log_path()).st_ino

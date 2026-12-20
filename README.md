@@ -38,6 +38,8 @@ zhtw-hooks：剛寫入的 /home/me/proj/README.md 有簡體字，這份檔案其
 已記錄到 /home/me/.local/state/zhtw-hooks/log.jsonl。可以現在修正，也可以之後執行 report 指令（Claude Code：/zhtw-hooks:report；pi：/zhtw-report）一次列出所有還沒改的地方。如果是刻意引用的簡體原文，可以忽略。
 ```
 
+log 寫不進去時（例如目錄沒有寫入權限、`ZHTW_HOOKS_LOG` 指到不存在的位置），訊息照樣送出，只是「已記錄到……」那一句會換成「無法寫入 log（路徑），這次沒有記錄。」。清理舊記錄失敗不影響這次的記錄，下次寫入時會再清理。
+
 同一行裡同一個字只列一次。一次最多列 20 處，其餘寫進 log，訊息最後會加上「……另有 N 處，見 log」。
 
 ### log

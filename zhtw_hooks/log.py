@@ -61,7 +61,10 @@ def append(entries: list[dict], now: datetime) -> None:
     payload = "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries)
     with open(path, "a", encoding="utf-8", newline="\n") as fh:
         fh.write(payload)
-    _prune(path, (now - RETENTION).strftime(_TS_FORMAT))
+    try:
+        _prune(path, (now - RETENTION).strftime(_TS_FORMAT))
+    except OSError:
+        pass  # entries are written; pruning is retried on the next append
 
 
 def _prune(path: Path, cutoff: str) -> None:
