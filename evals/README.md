@@ -1,0 +1,39 @@
+# Evals
+
+用 `claude plugin eval` 跑的行為 eval。每個案例各跑「有裝 plugin」和「沒裝」兩邊（預設的 `with-without` ablation），報告會顯示 plugin 讓 agent 的行為差多少。eval 用全新的 HOME，所以你自己的 CLAUDE.md 和 hooks 不會混進來。
+
+| 案例 | 請 agent 做的事 | 評分項目 |
+| --- | --- | --- |
+| `draft-mixed` | 把一份零星混入 5 個簡體字的繁中草稿整理成 README.md | README.md 沒有 数、这、们、发、经；沒有把 干擾、台灣、一隻、只有 改成錯的字；README.md 存在 |
+
+草稿裡另有 干擾、皇后、公里、台灣、一隻、只有 各一次，這些是簡繁轉換容易改錯的詞（例如 干擾 被改成 幹擾）。
+
+```bash
+claude plugin eval . --trust-plugin --no-publish --allow-tools Bash Write Edit
+claude plugin eval . --trust-plugin --case draft-mixed --runs 1 --no-publish --keep-temp --allow-tools Bash Write Edit
+```
+
+`--no-publish` 讓 HTML 報告只留在本機；沒加的話報告會發佈到 claude.ai。結果放在 `evals/results/`（git 忽略）。`--trust-plugin` 表示你信任這個目錄裡的 plugin 與 eval；沒有互動終端機時一定要加。
+
+## 沒有 `plugin-fired` 指標
+
+原本想加一個 `arm: with-only` 的 grader，去讀 sandbox HOME 底下的 `.local/state/zhtw-hooks/log.jsonl`，看 plugin 有沒有觸發。沒加，原因有二：
+
+- log 只在 agent 真的寫出簡體字時才會產生。兩邊的 agent 都先把簡體字改掉才寫檔（見下方結果），所以 log 檔根本不存在，grader 會一律失敗。
+- log 在工作目錄（`home/cwd`）之外，grader 讀不讀得到沒有確認。
+
+## 結果
+
+2026-12-20，plugin 0.1.0，Claude Code 2.1.353，每邊 3 次：
+
+| 案例 | 有裝 | 沒裝 | Δ |
+| --- | --- | --- | --- |
+| `draft-mixed` | 1.00 | 1.00 | 0.00 |
+
+- 兩邊分數一樣。agent 在「整理草稿」時自己就把 5 個簡體字改成繁體，也沒有把 干擾 等詞改錯，所以這個案例分不出 plugin 有沒有用。plugin 的 hook 是事後報告，不會擋，而 agent 寫出來的檔本來就沒有簡體字。
+- 這不代表 plugin 沒用：它處理的是 agent 真的寫出簡體字的情形，這份草稿沒有逼出那種情形。
+
+## 待辦
+
+- 之後另開 subagent 探討：把簡體字藏得更不顯眼（更少見的字、夾在程式碼註解或表格裡）、草稿拉長，看 agent 會不會漏掉，讓有裝／沒裝出現差距。
+- 找到會寫出簡體字的案例之後，補上 `plugin-fired` 指標，並確認 grader 讀不讀得到 sandbox HOME 底下的 log。

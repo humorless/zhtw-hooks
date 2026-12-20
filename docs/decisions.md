@@ -84,6 +84,12 @@ Before: 可以在 frontmatter 加 `allowed-tools: Bash(sh *)`，讓 `/zhtw-hooks
 Decision: 不加。非互動（`-p`）模式下，`!` 指令會因為需要核准而失敗；互動模式由使用者核准一次即可。
 Reason: `Bash(sh *)` 會替所有 sh 指令預先授權，範圍太大；是否預先授權應由使用者在自己的 settings 決定。
 
+## 2026-12-20 — 行為 eval：不加 plugin-fired 指標，分數相同照實記錄
+
+Before: 計畫是在 `draft-mixed` 加一個 `arm: with-only` 的 grader，讀 sandbox HOME 底下的 log 當作「plugin 有觸發」的指標。
+Decision: 不加。實測兩邊 agent 都先把簡體字改成繁體才寫檔，plugin 沒有東西可報，log 檔不存在，這個 grader 會一律失敗；log 在工作目錄之外，grader 讀不讀得到也沒有確認。3 次的結果有裝與沒裝都是 1.00，照實寫進 `evals/README.md`，並列為待辦：之後用更不顯眼的簡體字、更長的草稿再探討。
+Reason: 一個永遠失敗的指標沒有資訊；分數相同是實測結果，不修改案例去製造差距。
+
 ## 2026-12-20 — pi 轉接層：純 JavaScript、Biome，Python 查找結果快取
 
 Before: 可以用 TypeScript 寫 pi extension（pi 文件範例都是 .ts），lint 用 ESLint，或每次 tool_result 都重新找 Python。
