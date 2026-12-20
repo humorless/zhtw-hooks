@@ -16,6 +16,8 @@
     "zhtw_hooks",
     "data",
     "extensions",
-    "hooks"
+    "hooks",
+    "LICENSE",
+    "NOTICE"
   ]
 }

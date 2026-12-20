@@ -174,6 +174,14 @@ test("zhtw-report without Python notifies in Traditional Chinese", async () => {
   assert.deepEqual(notes, [{ text: "zhtw-hooks：找不到 Python 3，無法產生報告。", level: "warning" }]);
 });
 
+test("package files include the license and notice", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  for (const name of ["LICENSE", "NOTICE", "hooks", "zhtw_hooks", "data", "extensions"]) {
+    assert.ok(pkg.files.includes(name), name);
+  }
+  assert.ok(!pkg.files.includes("bin"));
+});
+
 test("zhtw-report description is Traditional Chinese", () => {
   const { commands } = makePi();
   assert.equal(commands["zhtw-report"].description, "列出 zhtw-hooks 記錄中還沒改的簡體字");
