@@ -117,3 +117,9 @@ Reason: 主控端裁示用 MIT。Apache-2.0 允許與 MIT 程式碼一起散布�
 Before: README 可以只列單元測試與 eval 分數。
 Decision: README 的「驗證」一節寫明 eval 有裝／沒裝都是 1.00，原因是 agent 自己改掉了草稿裡的簡體字，這個案例分不出差別，待辦是設計更難的案例；也寫明 pi 擴充只用模擬的 pi 物件測試過，還沒在真的 pi 上跑。markdownlint 檢查排除 `.superpowers/`（git 忽略的工作檔）與 `evals/results/`。
 Reason: 對使用者照實報告驗證範圍；沒做過的驗證不寫成做過。
+
+## 2026-12-20 — 入口程式移到 `hooks/`；log 寫不進去時照樣送出訊息
+
+Before: 入口程式是 `bin/zhtw-hooks.py`。`check.check_write` 呼叫 `log.append` 時如果發生 `OSError`（目錄沒有寫入權限、`ZHTW_HOOKS_LOG` 指到不能用的位置、清理舊記錄失敗），例外一路傳到 `cli.main`，agent 收不到任何訊息。
+Decision: 用 `git mv` 把入口程式移到 `hooks/zhtw-hooks.py`，`sys.path` 一樣往上兩層指到 repo 根目錄；`hooks/run.sh`、`extensions/zhtw-hooks.js`、`package.json` 的 `files` 與計畫文件跟著改，`bin/` 不再存在。`check_write` 用 `try` 包住 `log.append`，發生 `OSError` 時訊息照樣回傳，只把「已記錄到 {log_path}。」換成「無法寫入 log（{log_path}），這次沒有記錄。」，其餘文字（包括 report 指令那句）不變。`log.append` 自己吞掉清理舊記錄時的 `OSError`，因為新記錄已經寫進去了，下次寫入會再清理；所以 `check_write` 看到的 `OSError` 一定代表這次沒有記錄。
+Reason: `claude plugin validate . --strict` 指出 claude.ai 不接受含 `bin/` 檔案的 plugin。告知 agent 是這個工具的主要目的，log 只是輔助，log 壞掉不應該讓告知消失；訊息照實說沒有記錄，agent 才不會以為之後跑 report 找得到。

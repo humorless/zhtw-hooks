@@ -1,6 +1,6 @@
 #!/bin/sh
-# Find a Python 3 and run bin/zhtw-hooks.py with it. No Python: let the write through.
-script="${0%/*}/../bin/zhtw-hooks.py"
+# Find a Python 3 and run hooks/zhtw-hooks.py with it. No Python: let the write through.
+script="${0%/*}/zhtw-hooks.py"
 
 is_py3() {
   case "$("$@" --version 2>&1)" in

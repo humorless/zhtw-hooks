@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -220,6 +221,26 @@ class CliTest(unittest.TestCase):
             ["report", "--all", "--cwd", os.path.join(self.d, "nowhere")]
         )
         self.assertIn("数 → 數", everything.stdout.decode("utf-8"))
+
+    def test_entry_script_runs_from_any_cwd(self):
+        self.assertFalse((ROOT / "bin").exists())
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "hooks" / "zhtw-hooks.py"),
+                "report",
+                "--cwd",
+                self.d,
+            ],
+            capture_output=True,
+            check=False,
+            env={**os.environ, "ZHTW_HOOKS_LOG": self.log},
+            cwd=self.d,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(
+            proc.stdout.decode("utf-8"), "zhtw-hooks：沒有還沒改的簡體字。\n"
+        )
 
     def test_no_python_passes(self):
         empty = os.path.join(self.d, "empty")

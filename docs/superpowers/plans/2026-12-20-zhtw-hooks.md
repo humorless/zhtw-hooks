@@ -4,7 +4,7 @@
 
 **Goal:** 一個同時能裝在 Claude Code 與 pi 的 plugin：agent 寫入檔案後，找出這次寫入的文字裡的簡體專用字，告知 agent 並寫進 log，另有 report 指令列出所有還沒改的地方。
 
-**Architecture:** 核心是 `zhtw_hooks/` Python 套件（只用標準函式庫），輸入「檔案路徑＋寫入前的內容」，自己讀寫入後的檔案，用 difflib 找出變動的行，只在這些行裡找簡體字。Claude Code 透過 `hooks/hooks.json` → `hooks/run.sh` → `bin/zhtw-hooks.py claude-hook` 呼叫；pi 透過 `extensions/zhtw-hooks.js` 在 `tool_call` 保存舊內容、在 `tool_result` 以 `pi.exec` 呼叫 `bin/zhtw-hooks.py check --input <暫存檔>`。
+**Architecture:** 核心是 `zhtw_hooks/` Python 套件（只用標準函式庫），輸入「檔案路徑＋寫入前的內容」，自己讀寫入後的檔案，用 difflib 找出變動的行，只在這些行裡找簡體字。Claude Code 透過 `hooks/hooks.json` → `hooks/run.sh` → `hooks/zhtw-hooks.py claude-hook` 呼叫；pi 透過 `extensions/zhtw-hooks.js` 在 `tool_call` 保存舊內容、在 `tool_result` 以 `pi.exec` 呼叫 `hooks/zhtw-hooks.py check --input <暫存檔>`。
 
 **Tech Stack:** Python 3.8+ 標準函式庫（unittest、difflib、json）；ruff（lint＋format）；pi 擴充用純 JavaScript ESM，測試用 `node --test`，lint 用 Biome；markdownlint-cli2；`claude plugin validate`、`claude plugin eval`。
 
@@ -418,7 +418,7 @@ git commit -m "Add report of remaining simplified characters"
 
 **Files:**
 
-- Create: `bin/zhtw-hooks.py`（把 repo 根目錄放進 `sys.path` 後呼叫 `zhtw_hooks.cli.main()`）、`zhtw_hooks/cli.py`
+- Create: `hooks/zhtw-hooks.py`（把 repo 根目錄放進 `sys.path` 後呼叫 `zhtw_hooks.cli.main()`）、`zhtw_hooks/cli.py`
 - Create: `hooks/run.sh`、`hooks/hooks.json`、`commands/report.md`
 - Create: `.claude-plugin/plugin.json`（name `zhtw-hooks`、version `0.1.0`、license `MIT`、author `humorless`、repository `https://github.com/humorless/zhtw-hooks`）、`.claude-plugin/marketplace.json`（單一 plugin，source `./`，同 jit-context）
 - Test: `tests/test_cli.py`
@@ -431,7 +431,7 @@ git commit -m "Add report of remaining simplified characters"
   - `check --input FILE`：FILE 是 JSON `{"path", "before"（可為 null）, "snippets"（可省略）, "agent", "session", "cwd"}`；有訊息時把訊息原文印到 stdout，沒有時不輸出。
   - `report [--all] [--cwd DIR]`：印 `report.build` 的結果；`--cwd` 預設目前目錄。
   - 所有子命令：例外一律 catch，寫 `zhtw-hooks: <repr>` 到 stderr，結束代碼 0。啟動時 `sys.stdout.reconfigure(encoding="utf-8")`（有的話）。
-- `hooks/run.sh`：依序找 `python3`、`python`、`py -3`，用 `--version` 確認是 3.x 後 `exec` 它跑 `"$(dirname "$0")/../bin/zhtw-hooks.py" "$@"`；都找不到就 `exit 0`。
+- `hooks/run.sh`：依序找 `python3`、`python`、`py -3`，用 `--version` 確認是 3.x 後 `exec` 它跑 `"$(dirname "$0")/zhtw-hooks.py" "$@"`；都找不到就 `exit 0`。
 - `hooks/hooks.json`：PostToolUse，matcher `Edit|Write|MultiEdit`，command `sh "${CLAUDE_PLUGIN_ROOT}/hooks/run.sh" claude-hook`。
 - `commands/report.md`：description「列出 zhtw-hooks 記錄中還沒改的簡體字」，以 `!` 執行 `sh "${CLAUDE_PLUGIN_ROOT}/hooks/run.sh" report $ARGUMENTS` 把結果放進上下文，再請 agent 依清單修正（每處仍要自行判斷是否為刻意引用）。
 

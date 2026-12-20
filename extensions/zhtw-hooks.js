@@ -1,10 +1,10 @@
-// pi adapter: runs bin/zhtw-hooks.py after write/edit and appends its notice to the tool result.
+// pi adapter: runs hooks/zhtw-hooks.py after write/edit and appends its notice to the tool result.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SCRIPT = fileURLToPath(new URL("../bin/zhtw-hooks.py", import.meta.url));
+const SCRIPT = fileURLToPath(new URL("../hooks/zhtw-hooks.py", import.meta.url));
 const CANDIDATES = [["python3"], ["python"], ["py", "-3"]];
 const TIMEOUT_MS = 10000;
 
