@@ -1,0 +1,55 @@
+# Decisions
+
+## 2026-12-20 — 自己做一個獨立的 plugin，不包裝 zhtw-guard，也不併入 jit-context
+
+Before: 使用者原本用全域 PostToolUse hook 加上 `iconv -t BIG5` 檢查 `.md` 檔。現有專案有 zzoraemon043/zhtw-guard（npx linter，字表方法相同）、rookiestudio1/claude-code-chinese-guard（只查回覆）、zhtw-mcp／twlinter／rajatim/zhtw（用語 linter 或轉換器）。
+Decision: 自己做 zhtw-hooks，判斷核心很小，自己寫；README 註明 zhtw-guard 用了相同方法，之後可以去 zhtw-guard 開 issue 提議「整份是繁中才檢查」。不和 jit-context 合併，只借用它的做法（per-session 紀錄、出錯放行、eval 結構）。
+Reason: 調查結果見 `docs/superpowers/specs/2026-12-20-zhtw-hooks-design.md`。zhtw-guard 的差距都在整合層：它檢查整份檔案（舊問題會重複報）、沒有「這份檔案是繁中」的前提、不是 plugin、需要 Node 22 與 npx 下載，而且它的設計文件要求保持 agent-neutral。jit-context 做的是注入規則而不是檢查內容，又需要 Babashka，對象是單一開發者的 Clojure 工作流程。
+
+## 2026-12-20 — 用 OpenCC 字表判斷簡體專用字，不用 Big5，也不用轉換差異
+
+Before: Big5 hook 會漏掉簡繁同形的字（后、里、干、台），又會誤報 ✅、✓、é、堃、喆。OpenCC 1.4.2 的 `s2t`／`s2tw`／`s2twp` 會把繁中原文的「干擾」轉成「幹擾」、「台灣」轉成「臺灣」。
+Decision: 從 OpenCC `STCharacters.txt` 產生字表，只收候選繁體字不含自己、本身也不是繁體字的字；字表打包進 repo，附 Apache-2.0 聲明與重新產生的腳本。絕不自動修正。
+Reason: 使用者以 OpenCC 1.4.2 實測過上述誤轉；在 zhtw-guard 的同法字表中確認 干、后、里、台、只 都不在表內。接受「后来」這類錯會漏掉。
+
+## 2026-12-20 — 整份檔案有繁體專用字才檢查，而且只報這次寫入的文字
+
+Before: Big5 hook 每次檢查整份檔案，舊內容一直被重複報；純簡中檔案也會被報。
+Decision: 寫入後的整份檔案至少有一個繁體專用字才檢查。只報 Edit／MultiEdit 的 `new_string`、新檔 Write 的內容，以及 Write 覆寫時有變動的行。排除程式碼區塊、行內程式碼與 URL。不設副檔名白名單。
+Reason: 使用者規則：「有繁體專用字就認定整份應該是繁中」。Write 覆寫只報變動行是 builder check 指出的矛盾（整份重報會違反反目標「不重複報舊問題」）。
+
+## 2026-12-20 — PostToolUse 只報告並寫 log，由 agent 自行決定何時修正
+
+Before: 曾考慮在 PreToolUse 讀取要寫入的文字，發現簡體字就擋下（jit-context 的 deny-once 做法）。
+Decision: PostToolUse：檔案先寫入，再用 `additionalContext`（不用 `decision: "block"`）告知 agent，同時寫一筆 log。agent 可以馬上改，也可以之後用 report 一次改。
+Reason: 使用者選擇「先寫進去再報告」，並要求 log，避免 compaction 後遺失資訊，也方便之後一次修正；告知語氣符合「只報告、不修正」的原則。
+
+## 2026-12-20 — 共用 log 放在 agent 之外，30 天清理，report 重新檢查
+
+Before: 原本打算仿照 jit-context，把 log 放在 `~/.claude/logs/`。
+Decision: log 放在 `~/.local/state/zhtw-hooks/log.jsonl`（遵守 `XDG_STATE_HOME`，可用環境變數覆寫），每次寫入時刪掉超過 30 天的記錄。report 重新檢查 log 裡的檔案，只列出仍存在的問題，預設只列目前專案，加 `--all` 列全部。
+Reason: 要同時支援 Claude Code 與 pi，一份共用 log 讓任一 agent 都看得到全部問題。只列目前專案，是為了避免 agent 去改別的 repo（builder check 提出）。
+
+## 2026-12-20 — 執行環境用 python3，只用標準函式庫
+
+Before: 曾建議用 Node，因為用 npm 安裝 Claude Code 的人一定有 Node。
+Decision: 用 Python 3.8 以上，只用標準函式庫。指令要能在 Windows 找到 `python` 或 `py`；stdin 一律以 UTF-8 解碼，輸出 JSON 跳脫成 ASCII；找不到 Python 時放行。
+Reason: 使用者決定。不用 Babashka，因為一般使用者不會有。cp950 的處理參考 rookiestudio1/claude-code-chinese-guard。
+
+## 2026-12-20 — 同時支援 Claude Code 與 pi：中立的核心加上兩個轉接層
+
+Before: 原本只做 Claude Code plugin。
+Decision: 核心是一支不認識任何特定 agent 的 Python 腳本。Claude Code 透過 plugin 的 `hooks.json` 呼叫它；pi 透過 pi package 裡的薄擴充，在 `tool_result` 時以 `pi.exec` 呼叫它。同一個 repo 同時是 Claude Code marketplace 與 pi package。其他 agent（Codex CLI、Gemini CLI）之後再做。
+Reason: 使用者要求支援 pi。pi 文件（badlogic/pi-mono `packages/coding-agent/docs/extensions.md`）提供可以修改結果的 `tool_result` 事件，以及用來執行外部程式的 `pi.exec`。
+
+## 2026-12-20 — 第一版範圍：只做檔案檢查
+
+Before: 原本的構想包含 Stop hook（檢查最後一則回覆）與大陸用語第二層。
+Decision: 第一版只做寫入檔案的簡體字檢查、log 與 report。Stop hook 與大陸用語之後再做；README 說明這個取捨，並指出 zhtw-guard 的 `mainland-term` 規則與詞表可以利用。
+Reason: 使用者決定。大陸用語的誤報風險比字表高（zhtw-guard 為此另外維護保護詞清單，zhtw-mcp 有 1100 多條規則）；範圍小，也比較容易證明有效。
+
+## 2026-12-20 — 用單元測試加上 `claude plugin eval` 對照來證明有效
+
+Before: 原本只打算用 `claude plugin eval` 做有裝／沒裝對照。
+Decision: 單元測試驗證判斷是否正確（必須報、不能誤報、只報新文字、log）。eval 用「同事的繁中草稿裡混了簡體字」的情境做對照；「log 有記錄」只當作不計分的 plugin 觸發指標。如果兩邊分數一樣，照實記錄、列為待辦，之後另外開 subagent 探討，不擋住發布。
+Reason: 模型自己寫出簡體字的情況無法在 sandbox 裡穩定重現。jit-context 的 eval 筆記指出 `additionalContext` 不會出現在 trace 裡。分數一樣時怎麼處理由使用者決定。
